@@ -235,6 +235,14 @@ impl PlaceSelector {
                 return false;
             }
 
+            // If we're an Rvalue, we must not contain a reference to the LHS,
+            // as we cannot retag a reference to it.
+            if let Some(dest) = &self.destination
+                && pt.contains_ref_to(index, dest.to_place_index(pt).unwrap())
+            {
+                return false;
+            }
+
             // Has the right size
             if self.size.is_some() && BasicMemory::ty_size(pt.ty(index), &self.tcx) != self.size {
                 return false;
@@ -265,6 +273,11 @@ impl PlaceSelector {
             // Function arguments
             if self.usage == PlaceUsage::Argument {
                 if moved.iter().any(|excl| pt.overlap(index, excl)) {
+                    return false;
+                }
+                // Do not pass self-referential arguments, as the copy causes retag
+                // and place cannot retag through itself
+                if pt.contains_ref_to(index, index) {
                     return false;
                 }
                 // If this contains a ref, then it cannot point to an already-picked moved arg
