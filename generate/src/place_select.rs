@@ -28,7 +28,8 @@ enum PlaceUsage {
 #[derive(Clone)]
 pub struct PlaceSelector {
     tys: Option<Vec<TyId>>,
-    exclusions: Vec<Place>,
+    /// If this place is in an Rvalue, destination is the LHS
+    destination: Option<Place>,
     moved: Vec<PlaceIndex>,
     refed: Vec<PlaceIndex>,
     size: Option<Size>,
@@ -62,7 +63,7 @@ impl PlaceSelector {
             tys: None,
             size: None,
             usage: PlaceUsage::Operand,
-            exclusions: vec![],
+            destination: None,
             allow_uninit: false,
             tcx,
             moved: vec![],
@@ -137,11 +138,12 @@ impl PlaceSelector {
         }
     }
 
-    pub fn except(self, exclude: &Place) -> Self {
-        let mut exclusions = self.exclusions;
+    pub fn with_destination(self, dest: &Place) -> Self {
         // TODO: More granular place discrimination
-        exclusions.push(exclude.clone());
-        Self { exclusions, ..self }
+        Self {
+            destination: Some(dest.clone()),
+            ..self
+        }
     }
 
     pub fn having_moved(self, place: PlaceIndex) -> Self {
@@ -160,7 +162,7 @@ impl PlaceSelector {
 
     fn into_iter_path(self, pt: &PlaceGraph) -> impl Iterator<Item = PlacePath> + Clone + '_ {
         let exclusion_indicies: Vec<PlaceIndex> = self
-            .exclusions
+            .destination
             .iter()
             .map(|place| place.to_place_index(pt).expect("excluded place exists"))
             .chain(pt.return_dest_stack()) // Don't touch anything that overlaps with any RET in the stack
@@ -408,7 +410,7 @@ mod tests {
 
         b.iter(|| {
             PlaceSelector::for_lhs(tcx.clone())
-                .except(&Place::RETURN_SLOT)
+                .with_destination(&Place::RETURN_SLOT)
                 .into_iter_place(&pt)
                 .choose(&mut rng)
                 .expect("places not empty");
@@ -422,7 +424,7 @@ mod tests {
 
         b.iter(|| {
             let places: Vec<Place> = PlaceSelector::for_lhs(tcx.clone())
-                .except(&Place::RETURN_SLOT)
+                .with_destination(&Place::RETURN_SLOT)
                 .into_iter_place(&pt)
                 .collect();
 

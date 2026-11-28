@@ -64,7 +64,7 @@ impl CoreIntrinsic for ArithOffset {
     fn choose_operands(&self, ctx: &GenerationCtx, dest: &Place) -> Option<Vec<Operand>> {
         let (ptrs, weights) = PlaceSelector::for_offsetee(ctx.tcx.clone())
             .of_ty(dest.ty(ctx.current_decls(), &ctx.tcx))
-            .except(dest)
+            .with_destination(dest)
             .into_weighted(&ctx.pt)?;
         let ptr = ctx
             .make_choice_weighted(ptrs.into_iter(), weights, |ppath| {
@@ -159,7 +159,7 @@ impl CoreIntrinsic for Transmute {
         let (srcs, weights) = PlaceSelector::for_argument(ctx.tcx.clone())
             .of_tys(&allowed_tys)
             .of_size(dest_size)
-            .except(dest)
+            .with_destination(dest)
             .into_weighted(&ctx.pt)?;
         let src = ctx
             .make_choice_weighted(srcs.into_iter(), weights, |ppath| {
