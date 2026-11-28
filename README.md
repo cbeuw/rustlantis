@@ -27,14 +27,6 @@ Install Miri and Cranelift with Rustup `rustup component add miri rustc-codegen-
 
 ## Usage
 
-To generate and difftest one seed, run
-
-```bash
-./fuzz-one.sh <seed>
-```
-
-A program will be generated to `$TMPDIR` and tested. If difftest passes (no bug), it will exit with 0. If difftest spots a difference between testing backends, it will exit with 1 and save the reproduction file to `./repros/`.
-
 To generate a program only, run `generate`
 ```
 Usage: generate [OPTIONS] <seed>
@@ -59,6 +51,13 @@ Arguments:
 Options:
   -h, --help  Print help
 ```
+
+To start fuzzing from a random seed, run
+```bash
+./fuzz.sh
+```
+
+Programs that are different between testing backends will be saved to `out` directory.
 
 ## Quirks
 - Cranelift not supported on AArch64 macOS: https://github.com/bjorn3/rustc_codegen_cranelift/issues/1248
