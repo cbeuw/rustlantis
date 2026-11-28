@@ -32,20 +32,21 @@ pub trait CoreIntrinsic {
     }
 }
 
-struct Fmaf64;
-impl CoreIntrinsic for Fmaf64 {
+struct Fma;
+impl CoreIntrinsic for Fma {
     fn name(&self) -> &'static str {
-        "fmaf64"
+        "fma"
     }
 
     fn dest_type(&self, ty: TyId, _: &TyCtxt) -> bool {
-        ty == TyCtxt::F64
+        matches!(ty, TyCtxt::F32 | TyCtxt::F64)
     }
 
     fn choose_operands(&self, ctx: &GenerationCtx, dest: &Place) -> Option<Vec<Operand>> {
-        let a = ctx.choose_operand(&[TyCtxt::F64], dest).ok()?;
-        let b = ctx.choose_operand(&[TyCtxt::F64], dest).ok()?;
-        let c = ctx.choose_operand(&[TyCtxt::F64], dest).ok()?;
+        let dest_ty = dest.ty(ctx.current_decls(), &ctx.tcx);
+        let a = ctx.choose_operand(&[dest_ty], dest).ok()?;
+        let b = ctx.choose_operand(&[dest_ty], dest).ok()?;
+        let c = ctx.choose_operand(&[dest_ty], dest).ok()?;
         Some(vec![a, b, c])
     }
 }
@@ -176,7 +177,7 @@ impl CoreIntrinsic for Transmute {
 impl GenerationCtx {
     pub fn choose_intrinsic(&self, dest: &Place) -> Result<(Callee, Vec<Operand>)> {
         let choices: [Box<dyn CoreIntrinsic>; 4] = [
-            Box::new(Fmaf64),
+            Box::new(Fma),
             Box::new(ArithOffset),
             Box::new(Bswap),
             Box::new(Transmute),
