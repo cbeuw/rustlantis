@@ -70,10 +70,10 @@ pub struct GenerationCtx {
 
 // Operand
 impl GenerationCtx {
-    fn choose_operand(&self, tys: &[TyId], excluded: &Place) -> Result<Operand> {
+    fn choose_operand(&self, tys: &[TyId], dest: &Place) -> Result<Operand> {
         let operand: Result<Operand> = try {
             let (ppath, weights) = PlaceSelector::for_operand(self.tcx.clone())
-                .except(excluded)
+                .with_destination(dest)
                 .of_tys(tys)
                 .into_weighted(&self.pt)
                 .ok_or(SelectionError::Exhausted)?;
@@ -162,7 +162,7 @@ impl GenerationCtx {
                     let l = self.choose_operand(&[lhs_ty], lhs)?;
                     let (ppath, weights) = PlaceSelector::for_non_zero(self.tcx.clone())
                         .of_ty(lhs_ty)
-                        .except(lhs)
+                        .with_destination(lhs)
                         .into_weighted(&self.pt)
                         .ok_or(SelectionError::Exhausted)?;
                     let r = self.make_choice_weighted(ppath.into_iter(), weights, |ppath| {
@@ -341,7 +341,7 @@ impl GenerationCtx {
         };
         let (candidates, weights) = PlaceSelector::for_pointee(self.tcx.clone(), true)
             .of_ty(*source_ty)
-            .except(lhs)
+            .with_destination(lhs)
             .into_weighted(&self.pt)
             .ok_or(SelectionError::Exhausted)?;
         self.make_choice_weighted(candidates.into_iter(), weights, |ppath| {
@@ -357,10 +357,10 @@ impl GenerationCtx {
         };
         let mut selector = PlaceSelector::for_pointee(self.tcx.clone(), false)
             .of_ty(*source_ty)
-            .except(lhs);
+            .with_destination(lhs);
         if let Some(_) = self.pt.pointee(lhs.to_place_index(&self.pt).unwrap()) {
             // The MIR linter doesn't like it if we do x = &(*x)
-            selector = selector.except(lhs.clone().project(ProjectionElem::Deref));
+            selector = selector.with_destination(lhs.clone().project(ProjectionElem::Deref));
         }
         let (candidates, weights) = selector
             .into_weighted(&self.pt)
