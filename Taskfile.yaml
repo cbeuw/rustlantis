@@ -1,0 +1,7 @@
+version: '3'
+
+tasks:
+  fuzz-one:
+    desc: Generate a program and run difftest on it
+    cmds:
+      - cargo run --release --bin generate -- 1 | cargo run --release --bin difftest -- -
